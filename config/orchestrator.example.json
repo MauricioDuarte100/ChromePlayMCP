@@ -1,0 +1,98 @@
+{
+  "artifactRoot": "../.artifacts",
+  "browserMode": "shared-cdp",
+  "providers": {
+    "playwright": {
+      "enabled": true,
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--cdp-endpoint=${CDP_URL:-http://127.0.0.1:9222}",
+        "--caps=storage",
+        "--output-mode=stdout",
+        "--image-responses=omit",
+        "--snapshot-mode=none",
+        "--console-level=warning",
+        "--codegen=none",
+        "--allowed-origins=https://app.example.test;https://auth.example.test"
+      ],
+      "cwd": "..",
+      "startupTimeoutMs": 30000,
+      "toolTimeoutMs": 60000
+    },
+    "devtools": {
+      "enabled": true,
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--browser-url=${CDP_URL:-http://127.0.0.1:9222}",
+        "--no-usage-statistics",
+        "--screenshot-format=webp",
+        "--screenshot-quality=70",
+        "--screenshot-max-width=1600",
+        "--screenshot-max-height=1200",
+        "--no-category-emulation",
+        "--no-category-performance",
+        "--no-performance-crux",
+        "--redact-network-headers"
+      ],
+      "cwd": "..",
+      "env": {
+        "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS": "1"
+      },
+      "startupTimeoutMs": 30000,
+      "toolTimeoutMs": 60000
+    },
+    "external": {
+      "enabled": true,
+      "outputDirectory": "../.artifacts/handoffs"
+    }
+  },
+  "targets": [
+    {
+      "id": "demo-app",
+      "origins": [
+        "https://app.example.test",
+        "https://auth.example.test"
+      ],
+      "allowSubdomains": false,
+      "notes": "Replace with origins from a manually reviewed authorization/scope file."
+    }
+  ],
+  "limits": {
+    "maxFlowSteps": 20,
+    "maxNetworkEntries": 500,
+    "maxConsoleEntries": 200,
+    "maxInlineChars": 12000,
+    "providerTimeoutMs": 60000
+  },
+  "redaction": {
+    "headerNames": [
+      "authorization",
+      "cookie",
+      "set-cookie",
+      "x-api-key",
+      "proxy-authorization"
+    ],
+    "keyPatterns": [
+      "token",
+      "secret",
+      "password",
+      "passwd",
+      "session",
+      "cookie",
+      "authorization",
+      "api[-_]?key"
+    ],
+    "queryParameters": [
+      "token",
+      "access_token",
+      "refresh_token",
+      "code",
+      "session",
+      "key"
+    ]
+  }
+}

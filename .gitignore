@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.artifacts/
+.browser-profiles/
+config/orchestrator.json
+config/storage-state.json
+*.log
+.playwright-mcp/

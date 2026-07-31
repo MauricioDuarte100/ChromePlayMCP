@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "chrome-devtools-concurrent": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--isolated",
+        "--experimentalPageIdRouting",
+        "--no-usage-statistics",
+        "--screenshot-format=webp",
+        "--screenshot-quality=70",
+        "--screenshot-max-width=1600",
+        "--screenshot-max-height=1200",
+        "--no-category-emulation",
+        "--no-category-performance",
+        "--no-performance-crux",
+        "--redact-network-headers"
+      ],
+      "env": {
+        "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS": "1"
+      }
+    }
+  }
+}

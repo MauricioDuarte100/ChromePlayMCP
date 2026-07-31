@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "bugbounty_browser": {
+      "command": "node",
+      "args": [
+        "/ABSOLUTE/PATH/bugbounty-browser-orchestrator/dist/index.js"
+      ],
+      "cwd": "/ABSOLUTE/PATH/bugbounty-browser-orchestrator",
+      "env": {
+        "ORCHESTRATOR_CONFIG": "/ABSOLUTE/PATH/bugbounty-browser-orchestrator/config/orchestrator.json",
+        "ORCHESTRATOR_LOG_LEVEL": "info"
+      },
+      "enabled": true,
+      "startupTimeoutMs": 30000,
+      "toolTimeoutMs": 120000,
+      "enabledTools": [
+        "login_and_capture_session",
+        "map_frontend_attack_surface",
+        "trace_authenticated_user_flow",
+        "compare_anonymous_vs_authenticated_behavior",
+        "export_browser_observations"
+      ]
+    }
+  }
+}

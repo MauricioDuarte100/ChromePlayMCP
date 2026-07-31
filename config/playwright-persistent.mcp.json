@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "playwright-persistent": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser=chrome",
+        "--user-data-dir=.browser-profiles/playwright-primary",
+        "--caps=storage",
+        "--output-mode=stdout",
+        "--image-responses=omit",
+        "--snapshot-mode=none",
+        "--console-level=warning",
+        "--codegen=none",
+        "--allowed-origins=https://app.example.test;https://auth.example.test"
+      ]
+    }
+  }
+}

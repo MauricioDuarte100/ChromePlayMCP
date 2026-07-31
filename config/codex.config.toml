@@ -1,0 +1,26 @@
+# Copy this table to a trusted project's .codex/config.toml.
+# Replace both absolute paths before use.
+[mcp_servers.bugbounty_browser]
+command = "node"
+args = ["/ABSOLUTE/PATH/bugbounty-browser-orchestrator/dist/index.js"]
+cwd = "/ABSOLUTE/PATH/bugbounty-browser-orchestrator"
+env = { ORCHESTRATOR_CONFIG = "/ABSOLUTE/PATH/bugbounty-browser-orchestrator/config/orchestrator.json", ORCHESTRATOR_LOG_LEVEL = "info" }
+env_vars = ["BB_USERNAME", "BB_PASSWORD", "CDP_URL"]
+enabled = true
+required = true
+startup_timeout_sec = 30
+tool_timeout_sec = 120
+enabled_tools = [
+  "login_and_capture_session",
+  "map_frontend_attack_surface",
+  "trace_authenticated_user_flow",
+  "compare_anonymous_vs_authenticated_behavior",
+  "export_browser_observations",
+]
+default_tools_approval_mode = "prompt"
+
+[mcp_servers.bugbounty_browser.tools.map_frontend_attack_surface]
+approval_mode = "approve"
+
+[mcp_servers.bugbounty_browser.tools.export_browser_observations]
+approval_mode = "approve"

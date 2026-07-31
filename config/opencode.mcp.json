@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "chrome_play_mcp": {
+      "command": "node",
+      "args": ["${PWD}/dist/index.js"],
+      "env": {
+        "ORCHESTRATOR_CONFIG": "${PWD}/config/orchestrator.json",
+        "CDP_URL": "http://127.0.0.1:9222"
+      }
+    }
+  }
+}

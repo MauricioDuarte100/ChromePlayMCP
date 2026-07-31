@@ -135,6 +135,46 @@ codex mcp add chrome_play_mcp --env ORCHESTRATOR_CONFIG=/path/to/ChromePlayMCP/c
 
 ---
 
+### 🤖 Claude Code (CLI)
+
+Register ChromePlayMCP in **Claude Code** via CLI or config file [`config/claude-code.mcp.json`](config/claude-code.mcp.json):
+
+```bash
+# Add MCP server via Claude CLI
+claude mcp add chrome-play-mcp \
+  -e ORCHESTRATOR_CONFIG="/path/to/ChromePlayMCP/config/orchestrator.json" \
+  -e CDP_URL="http://127.0.0.1:9222" \
+  -- node /path/to/ChromePlayMCP/dist/index.js
+```
+
+---
+
+### 🌐 OpenCode Interpreter
+
+Copy [`config/opencode.mcp.json`](config/opencode.mcp.json) to `.opencode/mcp.json` or `~/.config/opencode/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "chrome-play-mcp": {
+      "command": "node",
+      "args": ["/path/to/ChromePlayMCP/dist/index.js"],
+      "env": {
+        "ORCHESTRATOR_CONFIG": "/path/to/ChromePlayMCP/config/orchestrator.json",
+        "CDP_URL": "http://127.0.0.1:9222"
+      }
+    }
+  }
+}
+```
+
+Or add via OpenCode CLI:
+```bash
+opencode mcp add chrome-play-mcp -- node /path/to/ChromePlayMCP/dist/index.js
+```
+
+---
+
 ### ⚡ Cursor / VS Code / Windsurf (`.mcp.json`)
 
 Add to your project's `.mcp.json`:

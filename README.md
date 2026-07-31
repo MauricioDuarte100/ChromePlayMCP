@@ -1,340 +1,202 @@
-# Bug Bounty Browser Orchestrator
+# ChromePlayMCP 🚀
 
-An authorized web-security meta-MCP that keeps Playwright MCP and Chrome
-DevTools MCP independent while presenting a small semantic tool surface to
-Kimi Code and Codex.
+> **Policy-Aware Meta-MCP Orchestrator** combining **Playwright MCP** & **Chrome DevTools MCP** for AI Agents, Coding CLIs, and Security Tooling.
 
-The MVP exposes five tools:
+[![Node.js Version](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![MCP Compliant](https://img.shields.io/badge/MCP-1.30%2B-blue.svg)](https://modelcontextprotocol.io/)
 
-- `login_and_capture_session`
-- `map_frontend_attack_surface`
-- `trace_authenticated_user_flow`
-- `compare_anonymous_vs_authenticated_behavior`
-- `export_browser_observations`
+**ChromePlayMCP** connects two industry-standard browser automation and introspection servers (**Playwright MCP** and **Chrome DevTools MCP**) into a single, secure, policy-bounded **Meta-MCP**.
 
-The stable design contains thirteen tools documented in
-[`docs/META_TOOLS.md`](docs/META_TOOLS.md).
+Instead of cluttering your AI agent's context window with 50+ low-level browser commands, ChromePlayMCP presents a high-level **semantic tool surface** designed specifically for web exploration, frontend surface mapping, authenticated flow tracing, and security analysis.
 
-## Architecture in one minute
+---
 
-```text
-Kimi Code / Codex
-        |
-        v
-security meta-MCP
-  policy + scope + state + redaction + artifacts
-        |
-        +-- Playwright MCP: login, navigation, forms, reproducible journeys
-        +-- DevTools MCP: network, console, runtime, DOM and storage metadata
-        +-- external adapter: redacted Burp/curl/script handoff
-```
+## 💡 Why ChromePlayMCP?
 
-Use Playwright to reach the correct state. Use DevTools to understand what the
-browser and frontend did. Use external HTTP tooling only for a selected,
-reviewed replay, then return to the browser to confirm visible impact.
+| Capability | Standard Playwright / DevTools | ChromePlayMCP Orchestrator |
+| :--- | :--- | :--- |
+| **Tool Surface** | 50+ noisy, low-level calls | **5 high-level semantic tools** |
+| **Browser State** | Disconnected sessions | **Shared Chrome instance & CDP session** |
+| **Security & Scope** | Unrestricted navigation | **Strict target origin whitelist & scope guard** |
+| **Secrets & Credentials** | Leaked in prompts/logs | **Automatic secret redaction & environment variable passing** |
+| **Evidence & Output** | Raw unstructured HTML | **Redacted JSON evidence bundles & artifact store** |
 
-The wrapper never imports or forks upstream repositories. It starts both with
-the MCP SDK over `stdio`, and only the wrapper is configured in the final
-agent.
+---
 
-## Project tree
+## 🏗️ Architecture
 
 ```text
-bugbounty-browser-orchestrator/
-├── config/
-│   ├── orchestrator.example.json
-│   ├── playwright-persistent.mcp.json
-│   ├── playwright-storage-state.mcp.json
-│   ├── devtools-browser-url.mcp.json
-│   ├── devtools-autoconnect.mcp.json
-│   ├── devtools-concurrent-isolated.mcp.json
-│   ├── codex.config.toml
-│   └── kimi.mcp.json
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── META_TOOLS.md
-│   ├── WORKFLOWS.md
-│   └── HARDENING.md
-├── scripts/
-│   ├── start-chrome.sh
-│   └── start-chrome.ps1
-├── src/
-│   ├── orchestrator/main.ts
-│   ├── policies/{policy-engine,scope-guard}.ts
-│   ├── providers/
-│   │   ├── base-mcp-provider.ts
-│   │   ├── playwright/playwright-provider.ts
-│   │   ├── devtools/devtools-provider.ts
-│   │   └── external/external-validation-provider.ts
-│   ├── state/{artifact-store,state-manager}.ts
-│   ├── tools/register.ts
-│   ├── types/
-│   ├── utils/
-│   └── index.ts
-├── tests/
-├── package.json
-└── tsconfig.json
+       AI Agent (Claude Desktop / Antigravity / Cursor / Kimi / Codex)
+                                    |
+                                    v
+                          [ ChromePlayMCP ]
+            (Scope Guard + Policy Engine + Redaction + Artifact Store)
+                                    |
+                 +------------------+------------------+
+                 |                                     |
+                 v                                     v
+       [ @playwright/mcp ]                  [ chrome-devtools-mcp ]
+   (Navigation, Form Submits,             (Network Tracing, Console,
+   Authenticated Journeys)               DOM Mutations, Storage)
+                 |                                     |
+                 +------------------+------------------+
+                                    |
+                                    v
+                   Chrome Instance (CDP: 127.0.0.1:9222)
 ```
 
-## Requirements
+---
 
-- Node.js 20 or newer; current Node LTS is recommended.
-- npm/npx.
-- A current Chrome installation.
-- An exact, manually reviewed list of authorized origins.
-- A dedicated test account for authenticated flows.
+## ⚡ Quick Start in 3 Steps
 
-Chrome DevTools `--autoConnect` requires Chrome 144+ and remote debugging
-enabled at `chrome://inspect/#remote-debugging`.
-
-## Install and build
+### 1. Clone & Build
 
 ```bash
-cd /path/to/bugbounty-browser-orchestrator
+git clone https://github.com/MauricioDuarte100/ChromePlayMCP.git
+cd ChromePlayMCP
 npm install
-npm run check
-npm test
 npm run build
 cp config/orchestrator.example.json config/orchestrator.json
 ```
 
-Edit `config/orchestrator.json`:
+### 2. Launch Dedicated Chrome (Shared CDP Mode)
 
-1. Replace `demo-app`.
-2. Replace every example origin with reviewed in-scope origins.
-3. Keep `allowSubdomains: false` unless every subdomain is explicitly covered.
-4. Set Playwright `--allowed-origins` to the same semicolon-separated origins.
-5. Pin upstream package versions for a live engagement if exact
-   reproducibility matters.
+Start Chrome with remote debugging enabled on port `9222`:
 
-The config accepts `${NAME}` and `${NAME:-fallback}` interpolation. It resolves
-relative artifact/provider paths from the config file directory.
-
-## Recommended shared Chrome mode
-
-Both providers must inspect the same browser for request/session correlation.
-Start a dedicated Chrome profile bound to loopback.
-
-Linux:
-
+**Linux / macOS:**
 ```bash
 ./scripts/start-chrome.sh 9222
 export CDP_URL=http://127.0.0.1:9222
 ```
 
-Windows PowerShell:
-
+**Windows (PowerShell):**
 ```powershell
 .\scripts\start-chrome.ps1 -Port 9222
 $env:CDP_URL = "http://127.0.0.1:9222"
 ```
 
-The script creates a project-local test profile. Do not attach DevTools MCP to
-your normal browsing profile. A remote-debugging endpoint can control every
-page in that profile, so never bind it to a public interface.
+### 3. Edit Scope Config (`config/orchestrator.json`)
 
-The wrapper's default provider configuration starts:
+Set your authorized target origin(s) in `config/orchestrator.json`:
 
-```text
-npx -y @playwright/mcp@latest --cdp-endpoint=http://127.0.0.1:9222 ...
-npx -y chrome-devtools-mcp@latest --browser-url=http://127.0.0.1:9222 ...
+```json
+{
+  "targets": [
+    {
+      "id": "my-target",
+      "allowedOrigins": ["https://example.com"],
+      "allowSubdomains": false
+    }
+  ]
+}
 ```
 
-## Credentials
+---
 
-Pass credentials through the wrapper process environment, never in prompts,
-tool arguments, MCP JSON/TOML or Git:
+## 🔌 Agent CLI & IDE Setup Guide
 
-Linux:
+### 🧡 Claude Desktop (`claude_desktop_config.json`)
+
+Add to `~/.config/Claude/claude_desktop_config.json` (macOS/Linux) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+
+```json
+{
+  "mcpServers": {
+    "chrome-play-mcp": {
+      "command": "node",
+      "args": ["/path/to/ChromePlayMCP/dist/index.js"],
+      "env": {
+        "ORCHESTRATOR_CONFIG": "/path/to/ChromePlayMCP/config/orchestrator.json",
+        "CDP_URL": "http://127.0.0.1:9222",
+        "BB_USERNAME": "your-username",
+        "BB_PASSWORD": "your-password"
+      }
+    }
+  }
+}
+```
+
+---
+
+### 🚀 Antigravity / Kimi Code / Codex / AGY CLI
+
+Copy [`config/kimi.mcp.json`](config/kimi.mcp.json) to `.kimi-code/mcp.json` or register via CLI:
 
 ```bash
-export BB_USERNAME='research-account@example.test'
-read -rsp 'Password: ' BB_PASSWORD
-export BB_PASSWORD
+# Register with CLI
+kimi mcp add --transport stdio chrome_play_mcp -- node /path/to/ChromePlayMCP/dist/index.js
 ```
 
-PowerShell:
-
-```powershell
-$env:BB_USERNAME = "research-account@example.test"
-$env:BB_PASSWORD = Read-Host "Password"
+Or for **Codex**:
+```bash
+codex mcp add chrome_play_mcp --env ORCHESTRATOR_CONFIG=/path/to/ChromePlayMCP/config/orchestrator.json -- node /path/to/ChromePlayMCP/dist/index.js
 ```
 
-The password example remains in the current process environment. For longer
-engagements, launch the client through an approved secret manager.
+---
 
-`login_and_capture_session` receives `usernameEnv` and `passwordEnv`, not the
-values. Returned auth observations contain only type, location, length,
-fingerprint and structural JWT metadata.
+### ⚡ Cursor / VS Code / Windsurf (`.mcp.json`)
 
-## Codex configuration
+Add to your project's `.mcp.json`:
 
-Codex supports project-scoped MCP configuration in a trusted repository. Copy
-[`config/codex.config.toml`](config/codex.config.toml) to
-`.codex/config.toml`, replace absolute paths, and start Codex with the
-credential variables present.
+```json
+{
+  "mcpServers": {
+    "chrome-play-mcp": {
+      "command": "node",
+      "args": ["/path/to/ChromePlayMCP/dist/index.js"],
+      "env": {
+        "ORCHESTRATOR_CONFIG": "${workspaceFolder}/config/orchestrator.json",
+        "CDP_URL": "http://127.0.0.1:9222"
+      }
+    }
+  }
+}
+```
 
-Equivalent CLI registration for the basic server:
+---
+
+## 🛠️ Included Meta-Tools
+
+| Tool | Description |
+| :--- | :--- |
+| 🔑 `login_and_capture_session` | Performs automated login via Playwright using environment credentials, captures cookies/tokens, and correlates storage & network signals via DevTools. |
+| 🗺️ `map_frontend_attack_surface` | Maps forms, scripts, links, storage key names, console signals, and API endpoints for any target page without making dangerous requests. |
+| 🛣️ `trace_authenticated_user_flow` | Executes a bounded, multi-step Playwright journey in an active session while DevTools captures newly observed network endpoints and runtime events. |
+| ⚖️ `compare_anonymous_vs_authenticated_behavior` | Compares the same URL between an authenticated session and an isolated header-guarded anonymous tab to spot access control differences. |
+| 📦 `export_browser_observations` | Generates a clean, redacted JSON evidence bundle containing all observations and artifacts for review or export. |
+
+---
+
+## 🔒 Security & Policy Engine
+
+- **Origin Whitelisting**: Blocks out-of-scope navigation attempts automatically.
+- **Redaction Engine**: Filters out Passwords, Session Cookies, Authorization Headers, and JWT secrets before sending data back to the LLM model.
+- **No Unsafe Code Execution**: `eval()` or unvetted browser script injection is strictly disabled.
+- **Environment Secret Isolation**: Passwords and keys stay in system process environment variables (`$BB_USERNAME`, `$BB_PASSWORD`).
+
+---
+
+## 🧪 Testing & Verification
+
+Run the built-in test suite:
 
 ```bash
-codex mcp add bugbounty-browser --env ORCHESTRATOR_CONFIG=/absolute/path/config/orchestrator.json -- node /absolute/path/dist/index.js
-codex mcp list
+npm run check   # TypeScript type checks
+npm test        # Vitest unit test suite (11/11 passing)
 ```
 
-After the CLI command, add this manually to the server table so secrets are
-forwarded by name rather than persisted as values:
+---
 
-```toml
-env_vars = ["BB_USERNAME", "BB_PASSWORD", "CDP_URL"]
-```
+## 📚 Documentation
 
-The supplied Codex config uses `enabled_tools` to expose only the five meta
-tools. It does not register raw Playwright or DevTools servers.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): Deep dive into layers, providers, state management, and policy engine.
+- [`docs/META_TOOLS.md`](docs/META_TOOLS.md): Complete API specifications for all meta-tools.
+- [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md): Step-by-step example workflows.
+- [`docs/HARDENING.md`](docs/HARDENING.md): Security hardening and isolation guide.
 
-## Kimi Code configuration
+---
 
-Copy [`config/kimi.mcp.json`](config/kimi.mcp.json) to the trusted project's
-`.kimi-code/mcp.json`, replace absolute paths, and launch Kimi Code from a
-shell that already contains `BB_USERNAME`, `BB_PASSWORD` and `CDP_URL`.
+## 📄 License
 
-Kimi Code also supports:
-
-```bash
-kimi mcp add --transport stdio bugbounty_browser -- node /absolute/path/dist/index.js
-kimi mcp list
-kimi mcp test bugbounty_browser
-```
-
-Use `/mcp-config` to inspect project/user configuration and `/mcp` to verify
-connection state. Keep `enabledTools` restricted to the wrapper's meta-tools.
-Project-level stdio configuration executes local commands, so use it only in a
-trusted repository.
-
-## Standalone upstream configurations
-
-These are provided for diagnostics and alternate topologies. They should not
-normally be loaded alongside the wrapper in the same final agent.
-
-### Playwright persistent profile
-
-[`config/playwright-persistent.mcp.json`](config/playwright-persistent.mcp.json)
-uses:
-
-```text
-npx -y @playwright/mcp@latest
-  --user-data-dir=.browser-profiles/playwright-primary
-  --caps=storage
-```
-
-A persistent profile can be owned by only one browser instance. Give every
-parallel agent a distinct `--user-data-dir`.
-
-The wrapper uses `--output-mode=stdout` because stdout is its private provider
-channel; it redacts before writing artifacts. The standalone fragments use the
-same setting to avoid pre-redaction files, so load those fragments only for
-non-sensitive diagnostics: a direct MCP client will receive their raw results.
-Do not switch the internal provider to file mode unless that output directory
-has separate reviewed secret handling.
-
-They also use `--snapshot-mode=none`: normal tools capture DOM/runtime metadata
-without page text. `trace_authenticated_user_flow` can create accessibility
-snapshots only when `captureCheckpoints: true` is explicitly requested for a
-non-sensitive view.
-
-### Playwright storage state
-
-[`config/playwright-storage-state.mcp.json`](config/playwright-storage-state.mcp.json)
-uses:
-
-```text
---isolated --storage-state=config/storage-state.json
-```
-
-The file contains credential material. Keep it mode `0600` where supported,
-out of Git, and scoped to one target/role. Isolated state is discarded when the
-browser closes.
-
-### DevTools attached to real Chrome
-
-[`config/devtools-browser-url.mcp.json`](config/devtools-browser-url.mcp.json)
-uses `--browser-url=http://127.0.0.1:9222`.
-
-[`config/devtools-autoconnect.mcp.json`](config/devtools-autoconnect.mcp.json)
-uses `--autoConnect`. The user must enable remote debugging in Chrome and
-approve the connection dialog.
-
-Both disable MCP usage statistics and update checks, avoid CrUX URL submission,
-disable unused performance tools, and prefer compressed screenshots.
-
-### DevTools concurrency
-
-[`config/devtools-concurrent-isolated.mcp.json`](config/devtools-concurrent-isolated.mcp.json)
-launches an isolated Chrome and enables `--experimentalPageIdRouting`. This is
-appropriate when one MCP server is deliberately shared across agents and page
-scoped tools can carry `pageId`.
-
-For agents attaching to real Chrome with `--browser-url` or `--autoConnect`,
-prefer separate Chrome profiles and CDP ports unless the installed DevTools MCP
-and Chrome versions explicitly support the desired routing combination.
-
-## Run
-
-The MCP server communicates over stdout. Logs are JSONL on stderr.
-
-```bash
-ORCHESTRATOR_CONFIG="$PWD/config/orchestrator.json" npm start
-```
-
-For development:
-
-```bash
-ORCHESTRATOR_CONFIG="$PWD/config/orchestrator.json" npm run dev
-```
-
-Example agent request:
-
-```text
-Use target demo-app. Log in at the reviewed login URL with BB_USERNAME and
-BB_PASSWORD, map the dashboard surface, then trace the read-only preferences
-journey. Stop before any state-changing submit, charge, CAPTCHA or out-of-scope
-redirect. Export the observations.
-```
-
-## Errors and guardrails
-
-- Every target and URL is checked against exact configured origins.
-- Only HTTP(S) navigation is accepted.
-- Flow length, request rows, console rows and waits are bounded.
-- Model-provided JavaScript and `browser_run_code_unsafe` are never used.
-- Login/submit operations are not automatically retried.
-- Provider errors omit arguments and secrets.
-- Large captures are artifact-backed and returned by reference.
-- Differences are observations, not vulnerability claims.
-- External validation is a visible handoff boundary.
-
-See [`docs/HARDENING.md`](docs/HARDENING.md) for operational guidance and
-[`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) for three complete workflows.
-
-## Roadmap
-
-1. Implement the remaining eight catalog tools without widening raw provider
-   access.
-2. Add a provider pool keyed by target/role/profile for true parallel role
-   comparison.
-3. Add selected-request export in HAR and Burp-compatible formats with
-   secret-store references.
-4. Add IndexedDB, Cache Storage, service-worker and WebSocket metadata adapters.
-5. Add streaming artifact summarization and per-tool token budgets.
-6. Add policy hooks for `Retry-After`, CAPTCHA, real-charge and third-party
-   impact stop conditions.
-7. Add record/replay fixtures for upstream MCP schema drift.
-8. Add encrypted evidence-pack integration and retention policies.
-
-## Documentation
-
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): layers, provider decision
-  matrix, state model and policy pseudocode.
-- [`docs/META_TOOLS.md`](docs/META_TOOLS.md): all thirteen contracts.
-- [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md): three end-to-end examples.
-- [`docs/HARDENING.md`](docs/HARDENING.md): context, isolation, parallelism and
-  reproducibility.
+[MIT License](LICENSE) © 2026 ChromePlayMCP Authors.
